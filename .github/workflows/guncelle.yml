@@ -1,0 +1,85 @@
+name: ESHOT Duraklar Otomatik Guncelleme
+
+on:
+  schedule:
+    # Her Pazar TSİ 04:00 (UTC 01:00) otomatik çalışır
+    - cron: '0 1 * * 0'
+  workflow_dispatch: # GitHub Actions sekmesinden tek tıkla manuel çalıştırma
+
+permissions:
+  contents: write
+
+jobs:
+  update-stops:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu Cek
+        uses: actions/checkout@v4
+
+      - name: Python Kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Resmi CSV Indir ve duraklar.js Uret
+        run: |
+          python3 -c '
+          import urllib.request, csv, io, json
+
+          url = "https://openfiles.izmir.bel.tr/211488/docs/eshot-otobus-duraklari.csv"
+          req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+          raw_bytes = urllib.request.urlopen(req, timeout=30).read()
+          text = raw_bytes.decode("utf-8-sig", errors="replace")
+
+          lines = [l for l in text.splitlines() if l.strip()]
+          sep = ";" if lines[0].count(";") >= lines[0].count(",") else ","
+          reader = csv.reader(io.StringIO("\n".join(lines)), delimiter=sep)
+          headers = [h.strip().upper() for h in next(reader)]
+
+          def find_col(keys):
+              for i, h in enumerate(headers):
+                  if any(k in h for k in keys):
+                      return i
+              return -1
+
+          idx_id = find_col(["DURAK_ID", "DURAKID", "ID"])
+          idx_name = find_col(["DURAK_ADI", "DURAKADI", "AD"])
+          idx_lat = find_col(["ENLEM", "KOORX", "LAT"])
+          idx_lon = find_col(["BOYLAM", "KOORY", "LON"])
+          idx_lines = find_col(["HAT"])
+
+          stops = []
+          seen = set()
+          for row in reader:
+              if len(row) <= max(idx_id, idx_lat, idx_lon):
+                  continue
+              sid = row[idx_id].strip()
+              if not sid or sid in seen:
+                  continue
+              try:
+                  lat = float(row[idx_lat].replace(",", "."))
+                  lon = float(row[idx_lon].replace(",", "."))
+              except ValueError:
+                  continue
+              if not (37.5 < lat < 39.5 and 26.0 < lon < 28.5):
+                  continue
+              seen.add(sid)
+              name = row[idx_name].strip() if idx_name >= 0 else f"Durak #{sid}"
+              hatlar = row[idx_lines].strip() if idx_lines >= 0 else ""
+              stops.append([sid, name, round(lat, 5), round(lon, 5), hatlar])
+
+          if len(stops) < 1000:
+              raise SystemExit(f"Yetersiz durak sayisi: {len(stops)}")
+
+          content = "// İzmir ESHOT Resmi Durak Veritabanı\nwindow.ESHOT_DURAKLAR = " + json.dumps(stops, ensure_ascii=False, separators=(",", ":")) + ";\n"
+          with open("duraklar.js", "w", encoding="utf-8") as f:
+              f.write(content)
+          print(f"Basarili: {len(stops)} durak duraklar.js dosyasina yazildi.")
+          '
+
+      - name: Degisiklik Varsa GitHuba Kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add duraklar.js
+          git diff --staged --quiet || (git commit -m "Otomatik ESHOT durak veritabani guncellemesi" && git push)
