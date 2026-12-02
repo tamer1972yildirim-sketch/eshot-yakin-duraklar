@@ -1,16 +1,15 @@
-name: ESHOT Duraklar Otomatik Guncelleme
+name: ESHOT Duraklar ve Saatler Otomatik Guncelleme
 
 on:
   schedule:
-    # Her Pazar TSİ 04:00 (UTC 01:00) otomatik çalışır
     - cron: '0 1 * * 0'
-  workflow_dispatch: # GitHub Actions sekmesinden tek tıkla manuel çalıştırma
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  update-stops:
+  update-data:
     runs-on: ubuntu-latest
     steps:
       - name: Depoyu Cek
@@ -21,65 +20,83 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Resmi CSV Indir ve duraklar.js Uret
+      - name: Duraklar ve Hareket Saatleri Uret
         run: |
           python3 -c '
           import urllib.request, csv, io, json
 
-          url = "https://openfiles.izmir.bel.tr/211488/docs/eshot-otobus-duraklari.csv"
-          req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-          raw_bytes = urllib.request.urlopen(req, timeout=30).read()
-          text = raw_bytes.decode("utf-8-sig", errors="replace")
+          def fetch_csv(url):
+              req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+              raw = urllib.request.urlopen(req, timeout=40).read()
+              text = raw.decode("utf-8-sig", errors="replace")
+              lines = [l for l in text.splitlines() if l.strip()]
+              sep = ";" if lines[0].count(";") >= lines[0].count(",") else ","
+              reader = csv.reader(io.StringIO("\n".join(lines)), delimiter=sep)
+              headers = [h.strip().upper() for h in next(reader)]
+              return headers, reader
 
-          lines = [l for l in text.splitlines() if l.strip()]
-          sep = ";" if lines[0].count(";") >= lines[0].count(",") else ","
-          reader = csv.reader(io.StringIO("\n".join(lines)), delimiter=sep)
-          headers = [h.strip().upper() for h in next(reader)]
-
-          def find_col(keys):
+          def find_col(headers, keys):
               for i, h in enumerate(headers):
                   if any(k in h for k in keys):
                       return i
               return -1
 
-          idx_id = find_col(["DURAK_ID", "DURAKID", "ID"])
-          idx_name = find_col(["DURAK_ADI", "DURAKADI", "AD"])
-          idx_lat = find_col(["ENLEM", "KOORX", "LAT"])
-          idx_lon = find_col(["BOYLAM", "KOORY", "LON"])
-          idx_lines = find_col(["HAT"])
+          # 1. DURAKLAR (duraklar.js)
+          h1, r1 = fetch_csv("https://openfiles.izmir.bel.tr/211488/docs/eshot-otobus-duraklari.csv")
+          idx_id = find_col(h1, ["DURAK_ID", "DURAKID", "ID"])
+          idx_name = find_col(h1, ["DURAK_ADI", "DURAKADI", "AD"])
+          idx_lat = find_col(h1, ["ENLEM", "KOORX", "LAT"])
+          idx_lon = find_col(h1, ["BOYLAM", "KOORY", "LON"])
+          idx_lines = find_col(h1, ["HAT"])
 
-          stops = []
-          seen = set()
-          for row in reader:
-              if len(row) <= max(idx_id, idx_lat, idx_lon):
-                  continue
+          stops, seen = [], set()
+          for row in r1:
+              if len(row) <= max(idx_id, idx_lat, idx_lon): continue
               sid = row[idx_id].strip()
-              if not sid or sid in seen:
-                  continue
+              if not sid or sid in seen: continue
               try:
                   lat = float(row[idx_lat].replace(",", "."))
                   lon = float(row[idx_lon].replace(",", "."))
-              except ValueError:
-                  continue
-              if not (37.5 < lat < 39.5 and 26.0 < lon < 28.5):
-                  continue
+              except ValueError: continue
+              if not (37.5 < lat < 39.5 and 26.0 < lon < 28.5): continue
               seen.add(sid)
               name = row[idx_name].strip() if idx_name >= 0 else f"Durak #{sid}"
               hatlar = row[idx_lines].strip() if idx_lines >= 0 else ""
               stops.append([sid, name, round(lat, 5), round(lon, 5), hatlar])
 
-          if len(stops) < 1000:
-              raise SystemExit(f"Yetersiz durak sayisi: {len(stops)}")
+          if len(stops) >= 1000:
+              with open("duraklar.js", "w", encoding="utf-8") as f:
+                  f.write("// İzmir ESHOT Resmi Durak Veritabanı\nwindow.ESHOT_DURAKLAR = " + json.dumps(stops, ensure_ascii=False, separators=(",", ":")) + ";\n")
+              print(f"duraklar.js hazir: {len(stops)} durak")
 
-          content = "// İzmir ESHOT Resmi Durak Veritabanı\nwindow.ESHOT_DURAKLAR = " + json.dumps(stops, ensure_ascii=False, separators=(",", ":")) + ";\n"
-          with open("duraklar.js", "w", encoding="utf-8") as f:
-              f.write(content)
-          print(f"Basarili: {len(stops)} durak duraklar.js dosyasina yazildi.")
+          # 2. HAREKET SAATLERI (saatler.js)
+          h2, r2 = fetch_csv("https://openfiles.izmir.bel.tr/211488/docs/eshot-otobus-hareketsaatleri.csv")
+          c_hat = find_col(h2, ["HAT_NO", "HATNO", "HAT"])
+          c_tarife = find_col(h2, ["TARIFE_ID", "TARIFE"])
+          c_gidis = find_col(h2, ["GIDIS_SAATI", "GIDIS"])
+          c_donus = find_col(h2, ["DONUS_SAATI", "DONUS"])
+
+          schedules = {}
+          for row in r2:
+              if len(row) <= max(c_hat, c_tarife, c_gidis, c_donus): continue
+              hat = row[c_hat].strip()
+              tarife = row[c_tarife].strip() # 1: Hafta Ici, 2: Cumartesi, 3: Pazar
+              gidis = row[c_gidis].strip()
+              donus = row[c_donus].strip()
+              if not hat or tarife not in ("1", "2", "3"): continue
+              if not gidis and not donus: continue
+              schedules.setdefault(hat, {"1": [], "2": [], "3": []})
+              schedules[hat][tarife].append([gidis, donus])
+
+          if len(schedules) >= 50:
+              with open("saatler.js", "w", encoding="utf-8") as f:
+                  f.write("// İzmir ESHOT Resmi Hareket Saatleri\nwindow.ESHOT_SAATLER = " + json.dumps(schedules, ensure_ascii=False, separators=(",", ":")) + ";\n")
+              print(f"saatler.js hazir: {len(schedules)} hat")
           '
 
       - name: Degisiklik Varsa GitHuba Kaydet
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add duraklar.js
-          git diff --staged --quiet || (git commit -m "Otomatik ESHOT durak veritabani guncellemesi" && git push)
+          git add duraklar.js saatler.js
+          git diff --staged --quiet || (git commit -m "Otomatik ESHOT durak ve hareket saatleri guncellemesi" && git push)
