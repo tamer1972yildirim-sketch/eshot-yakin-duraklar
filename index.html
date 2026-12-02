@@ -13,9 +13,9 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f172a" />
 
-  <!-- Tek Dosya Gömülü PWA Manifest (iOS & Android Tam Ekran + Uygulama İkonu) -->
+  <!-- Tek Dosya Gömülü PWA Manifest -->
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23e11d48'/%3E%3Ctext x='90' y='105' font-family='Arial,sans-serif' font-weight='900' font-size='44' fill='%23ffffff' text-anchor='middle'%3EESHOT%3C/text%3E%3C/svg%3E" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ESHOT%20Yak%C4%B1n%20Duraklar%22%2C%22short_name%22%3A%22ESHOT%20Nerede%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%2520512%2520512'%253E%253Crect%2520width%3D'512'%2520height%3D'512'%2520rx%3D'110'%2520fill%3D'%2523e11d48'%2F%253E%253Ctext%2520x%3D'256'%2520y%3D'292'%2520font-family%3D'Arial%2Csans-serif'%2520font-weight%3D'900'%2520font-size%3D'124'%2520fill%3D'%2523ffffff'%2520text-anchor%3D'middle'%253EESHOT%253C%252Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ESHOT%20Yak%C4%B1n%20Duraklar%22%2C%22short_name%22%3A%22ESHOT%20Nerede%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%2520512%2520512'%253E%253Crect%2520width%3D'512'%2520height%3D'512'%2520rx%3D'110'%2520fill%3D'%2523e11d48'%2F%253E%253Ctext%2520x%3D'256'%2520y%3D'292'%2520font-family%3D'Arial%2Csans-serif'%2520font-weight%3D'900'%2520font-size%3D'124'%2520fill%3D'%2523ffffff'%2520text-anchor%3D'middle'%253EESHOT%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
 
   <title>ESHOT Yakın Duraklar & Otobüs Takip | Tamer Yıldırım</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -178,9 +178,24 @@
     .stop-lines {
       font-size: 11px;
       color: #cbd5e1;
-      margin-top: 5px;
-      line-height: 1.4;
+      margin-top: 7px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
     }
+    .line-chip {
+      background: rgba(225, 29, 72, 0.16);
+      color: #fda4af;
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .line-chip:active { background: var(--accent); color: #fff; }
     .badge {
       background: rgba(56, 189, 248, 0.15);
       color: var(--blue);
@@ -224,7 +239,11 @@
       text-align: center;
       padding: 6px 8px;
       border-radius: 8px;
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35);
     }
+    .line-no:active { transform: scale(0.94); }
     .bus-info { flex: 1; min-width: 0; }
     .bus-name {
       font-size: 13px;
@@ -299,6 +318,124 @@
       color: var(--muted);
       margin-top: 4px;
     }
+
+    /* Hareket Saatleri Modal (Açılır Pencere) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 2000;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    @media (min-width: 600px) {
+      .modal-overlay { align-items: center; padding: 16px; }
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      max-height: 84dvh;
+      background: #131c31;
+      border: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    @media (min-width: 600px) {
+      .modal-box { border-radius: 18px; }
+    }
+    .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0f172a;
+    }
+    .modal-title { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .modal-close {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #172033;
+    }
+    .modal-tab {
+      flex: 1;
+      text-align: center;
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .modal-tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .sched-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: center;
+    }
+    .sched-table th {
+      position: sticky;
+      top: 0;
+      background: #1e293b;
+      color: var(--blue);
+      padding: 8px;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sched-table td {
+      padding: 8px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    .sched-past { color: #64748b; }
+    .sched-next {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      font-weight: 800;
+      border-radius: 6px;
+    }
+    .modal-footer {
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom)) 14px;
+      border-top: 1px solid var(--border);
+      background: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -341,7 +478,7 @@
   <div class="map-hint">Haritada herhangi bir noktaya dokunarak o bölgedeki durakları görebilirsiniz.</div>
 
   <div class="search-row">
-    <input type="text" id="searchInput" placeholder="Durak adı, Hat No (örn: 446), Semt veya Durak No..." onkeyup="if(event.key==='Enter') runSearch()" />
+    <input type="text" id="searchInput" placeholder="Durak adı, Hat No (örn: 748), Semt veya Durak No..." onkeyup="if(event.key==='Enter') runSearch()" />
     <button class="btn btn-primary" onclick="runSearch()">Ara</button>
   </div>
 
@@ -368,7 +505,31 @@
   </footer>
 </div>
 
+<!-- Hareket Saatleri Modal -->
+<div id="scheduleModal" class="modal-overlay" onclick="if(event.target===this) closeScheduleModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">
+        <span class="logo-badge" id="modalLineBadge" style="font-size:13px;">748</span>
+        <span id="modalLineTitle">Hareket Saatleri</span>
+      </div>
+      <button class="modal-close" onclick="closeScheduleModal()">✕</button>
+    </div>
+    <div class="modal-tabs">
+      <div class="modal-tab" id="mtab-1" onclick="renderScheduleTab('1')">Hafta İçi</div>
+      <div class="modal-tab" id="mtab-2" onclick="renderScheduleTab('2')">Cumartesi</div>
+      <div class="modal-tab" id="mtab-3" onclick="renderScheduleTab('3')">Pazar</div>
+    </div>
+    <div class="modal-body" id="modalScheduleBody"></div>
+    <div class="modal-footer">
+      <span id="modalDateInfo"></span>
+      <a class="btn" style="font-size:11px;padding:4px 8px;" href="https://www.eshot.gov.tr/tr/UlasimSaatleri/288" target="_blank" rel="noopener">🌐 Resmi ESHOT</a>
+    </div>
+  </div>
+</div>
+
 <script src="duraklar.js" onerror="window.ESHOT_DURAKLAR = window.ESHOT_DURAKLAR || [];"></script>
+<script src="saatler.js" onerror="window.ESHOT_SAATLER = window.ESHOT_SAATLER || {};"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
   const IZTEK_BASE = "https://openapi.izmir.bel.tr/api/iztek/duragayaklasanotobusler";
@@ -393,6 +554,7 @@
   let activeTab = "nearby";
   let selectedStopId = null;
   let autoRefreshTimer = null;
+  let activeModalLine = "";
 
   function trLower(str) {
     return String(str || "")
@@ -537,7 +699,7 @@
       updateDbIndicators("Tarayıcı Hafızası");
       showNotice("");
       refreshNearbyStops();
-      alert(`Harika! ${rawArray.length} resmi ESHOT durağı yüklendi. GitHub Pages için "duraklar.js İndir" butonuna da basabilirsiniz.`);
+      alert(`Harika! ${rawArray.length} resmi ESHOT durağı yüklendi.`);
     };
     reader.readAsText(file, "UTF-8");
   }
@@ -555,6 +717,105 @@
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+  }
+
+  // ---- HAREKET SAATLERİ MODALI ----
+  function getTodayTariffKey() {
+    const day = new Date().getDay(); // 0: Pazar, 6: Cumartesi, 1-5: Hafta İçi
+    if (day === 0) return "3";
+    if (day === 6) return "2";
+    return "1";
+  }
+
+  function openScheduleModal(e, lineNo) {
+    if (e) e.stopPropagation();
+    activeModalLine = String(lineNo).trim();
+    document.getElementById("modalLineBadge").textContent = activeModalLine;
+    document.getElementById("modalLineTitle").textContent = "Hareket Saatleri";
+    const now = new Date();
+    const dateStr = now.toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", weekday: "long" });
+    document.getElementById("modalDateInfo").textContent = dateStr;
+    document.getElementById("scheduleModal").style.display = "flex";
+    renderScheduleTab(getTodayTariffKey());
+  }
+
+  function closeScheduleModal() {
+    document.getElementById("scheduleModal").style.display = "none";
+  }
+
+  function timeToMin(t) {
+    if (!t || !t.includes(":")) return -1;
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function renderScheduleTab(tariffKey) {
+    ["1", "2", "3"].forEach(k => {
+      document.getElementById(`mtab-${k}`).classList.toggle("active", k === tariffKey);
+    });
+    const body = document.getElementById("modalScheduleBody");
+    const allData = window.ESHOT_SAATLER || {};
+    const lineData = allData[activeModalLine];
+
+    if (!lineData) {
+      body.innerHTML = `<div class="loader">
+        <b>${activeModalLine}</b> hattı için hareket saatleri henüz yüklenmedi.<br><br>
+        GitHub <b>Actions</b> sekmesinden iş akışını bir kez çalıştırdığınızda <b>saatler.js</b> otomatik oluşacaktır.
+      </div>`;
+      return;
+    }
+
+    const rows = lineData[tariffKey] || [];
+    if (rows.length === 0) {
+      body.innerHTML = `<div class="loader">Bu gün/tarife için kayıtlı sefer görünmüyor.</div>`;
+      return;
+    }
+
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const isTodayTab = tariffKey === getTodayTariffKey();
+
+    let nextGidisMarked = false;
+    let nextDonusMarked = false;
+
+    const trHtml = rows.map(r => {
+      const g = r[0] || "-";
+      const d = r[1] || "-";
+      let gClass = "", dClass = "";
+
+      if (isTodayTab) {
+        const gm = timeToMin(g);
+        if (gm >= 0) {
+          if (gm < nowMin) gClass = "sched-past";
+          else if (!nextGidisMarked) { gClass = "sched-next"; nextGidisMarked = true; }
+        }
+        const dm = timeToMin(d);
+        if (dm >= 0) {
+          if (dm < nowMin) dClass = "sched-past";
+          else if (!nextDonusMarked) { dClass = "sched-next"; nextDonusMarked = true; }
+        }
+      }
+
+      return `<tr><td class="${gClass}">${g}</td><td class="${dClass}">${d}</td></tr>`;
+    }).join("");
+
+    body.innerHTML = `
+      <table class="sched-table">
+        <thead>
+          <tr>
+            <th>Gidiş Kalkış</th>
+            <th>Dönüş Kalkış</th>
+          </tr>
+        </thead>
+        <tbody>${trHtml}</tbody>
+      </table>
+    `;
+
+    // En yakın saate otomatik kaydır
+    const nextEl = body.querySelector(".sched-next");
+    if (nextEl) {
+      setTimeout(() => nextEl.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+    }
   }
 
   function initMap() {
@@ -707,7 +968,7 @@
       document.getElementById("listSummary").textContent = `Yakındaki ${currentStops.length} durak`;
       renderStops(currentStops);
     } catch (err) {
-      document.getElementById("stopsContainer").innerHTML = `<div class="loader">Harita durak servisine ulaşılamadı. Üstten 5 haneli Durak No ile arayabilir veya ⚙️ Veri menüsünden resmi listeyi yükleyebilirsiniz.</div>`;
+      document.getElementById("stopsContainer").innerHTML = `<div class="loader">Harita durak servisine ulaşılamadı.</div>`;
     }
   }
 
@@ -878,7 +1139,15 @@
       const idBadge = s.id
         ? `<span class="badge" id="badge-${keyId}">No: ${s.id}</span>`
         : `<span class="badge badge-warn" id="badge-${keyId}">Durak No Eksik</span>`;
-      const linesRow = s.lines ? `<div class="stop-lines">🚌 Hatlar: ${s.lines}</div>` : "";
+
+      let linesRow = "";
+      if (s.lines) {
+        const chips = s.lines.split(/[-,\s]+/).filter(Boolean).map(l =>
+          `<button class="line-chip" onclick="openScheduleModal(event, '${l}')" title="${l} Hareket Saatleri">${l}</button>`
+        ).join("");
+        linesRow = `<div class="stop-lines"><span>🚌</span>${chips}</div>`;
+      }
+
       const isOpen = keyId === selectedStopId;
       const safeName = s.name.split("'").join("");
       const safeLines = (s.lines || "").split("'").join("");
@@ -1013,7 +1282,7 @@
 
         return `
           <div class="bus-item">
-            <div class="line-no">${lineNo}</div>
+            <button class="line-no" onclick="openScheduleModal(event, '${lineNo}')" title="${lineNo} Hareket Saatleri">${lineNo}</button>
             <div class="bus-info">
               <div class="bus-name">${lineName}</div>
               <div class="bus-sub">${stopsLabel} ${b.BisikletAparatliMi ? "🚲" : ""} ${b.EngelliUyumluMu ? "♿" : ""}</div>
