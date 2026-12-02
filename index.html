@@ -242,18 +242,21 @@
       cursor: pointer;
       border: none;
       box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35);
+      flex-shrink: 0;
     }
     .line-no:active { transform: scale(0.94); }
     .bus-info { flex: 1; min-width: 0; }
     .bus-name {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.35;
+      word-break: break-word;
     }
-    .bus-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .eta-box { text-align: right; min-width: 68px; }
+    .route-from { color: #cbd5e1; font-weight: 500; }
+    .route-arrow { color: var(--amber); font-weight: 800; margin: 0 4px; }
+    .route-to { color: #f8fafc; font-weight: 700; }
+    .bus-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .eta-box { text-align: right; min-width: 64px; flex-shrink: 0; }
     .eta-min { font-size: 16px; font-weight: 800; color: var(--green); }
     .eta-min.soon { color: var(--amber); }
     .eta-stops { font-size: 11px; color: var(--muted); }
@@ -459,11 +462,11 @@
     <h3>📦 Resmi İzmir ESHOT Durak Veritabanı</h3>
     <p id="dataPanelStatus">Durum kontrol ediliyor...</p>
     <p>
-      1. Adım: Resmi İzmir Büyükşehir Belediyesi CSV dosyasını indirin:<br>
+1. Adım: Resmi İzmir Büyükşehir Belediyesi CSV dosyasını indirin:<br>
       <a class="btn" style="margin-top:6px;font-size:12px;" href="https://openfiles.izmir.bel.tr/211488/docs/eshot-otobus-duraklari.csv" target="_blank" rel="noopener">⬇️ eshot-otobus-duraklari.csv İndir</a>
     </p>
     <p>
-      2. Adım: İndirdiğiniz CSV dosyasını aşağıdan seçin. Tüm duraklar anında hafızaya kaydedilir ve isterseniz GitHub için hazır <b>duraklar.js</b> olarak indirebilirsiniz:
+2. Adım: İndirdiğiniz CSV dosyasını aşağıdan seçin. Tüm duraklar anında hafızaya kaydedilir ve isterseniz GitHub için hazır <b>duraklar.js</b> olarak indirebilirsiniz:
     </p>
     <div class="data-actions">
       <label class="btn btn-primary" style="cursor:pointer;">
@@ -532,6 +535,7 @@
 <script src="saatler.js" onerror="window.ESHOT_SAATLER = window.ESHOT_SAATLER || {};"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
+  const WORKER_URL = "https://eshot-canli.tamer1972yildirim.workers.dev";
   const IZTEK_BASE = "https://openapi.izmir.bel.tr/api/iztek/duragayaklasanotobusler";
   const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
   const FAV_KEY = "eshot_fav_stops_v6";
@@ -561,6 +565,28 @@
       .replace(/İ/g, "i")
       .replace(/I/g, "ı")
       .toLowerCase();
+  }
+
+  function escapeHTML(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatRouteHTML(hatAdi) {
+    const raw = String(hatAdi || "ESHOT Hattı").trim();
+    const parts = raw.split(/\s*-\s*/).map(p => p.trim()).filter(Boolean);
+    if (parts.length < 2) {
+      return `<span class="route-to">${escapeHTML(raw)}</span>`;
+    }
+    const lastIdx = parts.length - 1;
+    return parts.map((p, idx) => {
+      const cls = idx === lastIdx ? "route-to" : "route-from";
+      const sep = idx < lastIdx ? `<span class="route-arrow">➔</span>` : "";
+      return `<span class="${cls}">${escapeHTML(p)}</span>${sep}`;
+    }).join("");
   }
 
   function openIDB() {
@@ -721,7 +747,7 @@
 
   // ---- HAREKET SAATLERİ MODALI ----
   function getTodayTariffKey() {
-    const day = new Date().getDay(); // 0: Pazar, 6: Cumartesi, 1-5: Hafta İçi
+    const day = new Date().getDay();
     if (day === 0) return "3";
     if (day === 6) return "2";
     return "1";
@@ -811,7 +837,6 @@
       </table>
     `;
 
-    // En yakın saate otomatik kaydır
     const nextEl = body.querySelector(".sched-next");
     if (nextEl) {
       setTimeout(() => nextEl.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
@@ -1221,8 +1246,15 @@
     if (!targetEl) return;
 
     try {
-      const url = `${IZTEK_BASE}/${stopId}`;
-      const rawBuses = await smartFetchJSON(url);
+      let rawBuses;
+      try {
+        const wRes = await fetch(`${WORKER_URL}/?durak=${encodeURIComponent(stopId)}`, { cache: "no-store" });
+        if (!wRes.ok) throw new Error("Worker yanıt vermedi");
+        rawBuses = await wRes.json();
+      } catch (wErr) {
+        rawBuses = await smartFetchJSON(`${IZTEK_BASE}/${stopId}`);
+      }
+
       const nowStr = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
       if (!Array.isArray(rawBuses) || rawBuses.length === 0) {
@@ -1242,7 +1274,7 @@
         const line = String(b.HatNumarasi || b.HatId || "?").trim();
         const stops = b.KalanDurakSayisi ?? "";
         const time = b.KalanDakika ?? b.TahminiVarisSuresi ?? "";
-        const key = `${line}_${stops}_${time}`;
+        const key = `${line}_${stops}_${time}_${b.OtobusId || ""}`;
         if (!seenKeys.has(key)) {
           seenKeys.add(key);
           buses.push(b);
@@ -1257,7 +1289,7 @@
 
       const itemsHTML = buses.map(b => {
         const lineNo = b.HatNumarasi || b.HatId || "?";
-        const lineName = b.HatAdi || "ESHOT Hattı";
+        const routeHTML = formatRouteHTML(b.HatAdi);
         const stopsLeft = b.KalanDurakSayisi;
         let minText = "Yolda", isSoon = false;
 
@@ -1284,8 +1316,8 @@
           <div class="bus-item">
             <button class="line-no" onclick="openScheduleModal(event, '${lineNo}')" title="${lineNo} Hareket Saatleri">${lineNo}</button>
             <div class="bus-info">
-              <div class="bus-name">${lineName}</div>
-              <div class="bus-sub">${stopsLabel} ${b.BisikletAparatliMi ? "🚲" : ""} ${b.EngelliUyumluMu ? "♿" : ""}</div>
+              <div class="bus-name">${routeHTML}</div>
+              <div class="bus-sub">${stopsLabel} ${b.BisikletAparatliMi ? "🚲" : ""} ${(b.EngelliMi || b.EngelliUyumluMu) ? "♿" : ""}</div>
             </div>
             <div class="eta-box">
               <div class="eta-min ${isSoon ? "soon" : ""}">${minText}</div>
