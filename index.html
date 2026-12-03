@@ -1297,7 +1297,7 @@
         } else if (stopsLeft === 0) {
           estMin = 0;
         } else {
-          const minByStops = stopsLeft !== null ? Math.round(stopsLeft * 1.6) : 0;
+          const minByStops = stopsLeft !== null ? Math.round(stopsLeft * 1.15) : 0;
           const minByDist = roadMeters !== null ? Math.round(roadMeters / 420) : 0;
           const combined = Math.max(minByStops, minByDist);
           if (combined > 0) estMin = Math.max(1, combined);
