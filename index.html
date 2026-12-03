@@ -116,6 +116,20 @@
       text-align: center;
       margin-bottom: 10px;
     }
+    .bus-map-pin {
+      background: #f59e0b;
+      color: #0f172a;
+      border: 2px solid #ffffff;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
     .search-row { display: flex; gap: 6px; margin-bottom: 10px; }
     input[type="text"] {
       flex: 1;
@@ -245,7 +259,7 @@
       flex-shrink: 0;
     }
     .line-no:active { transform: scale(0.94); }
-    .bus-info { flex: 1; min-width: 0; }
+    .bus-info { flex: 1; min-width: 0; cursor: pointer; }
     .bus-name {
       font-size: 12px;
       font-weight: 600;
@@ -479,7 +493,7 @@
   </div>
 
   <div id="map"></div>
-  <div class="map-hint">Haritada herhangi bir noktaya dokunarak o bölgedeki durakları görebilirsiniz.</div>
+  <div class="map-hint">Haritada herhangi bir noktaya dokunarak durakları, listedeki otobüse dokunarak canlı konumunu görebilirsiniz.</div>
 
   <div class="search-row">
     <input type="text" id="searchInput" placeholder="Durak adı, Hat No (örn: 748), Semt veya Durak No..." onkeyup="if(event.key==='Enter') runSearch()" />
@@ -544,7 +558,8 @@
   const IDB_NAME = "eshot_official_db";
   const IDB_STORE = "stops_store";
 
-  let map, userMarker, stopMarkersLayer;
+  let map, userMarker, stopMarkersLayer, busMarkersLayer;
+  let activeBusMarkers = [];
   let userLat = 38.5745;
   let userLon = 27.0674;
   let officialStops = [];
@@ -864,6 +879,7 @@
     L.control.layers({ "Uydu Görünümü": satLayer, "Sokak Haritası": streetLayer }, null, { position: "topright" }).addTo(map);
 
     stopMarkersLayer = L.layerGroup().addTo(map);
+    busMarkersLayer = L.layerGroup().addTo(map);
     updateUserMarker(userLat, userLon, "Seçili Konum");
 
     map.on("click", (e) => {
@@ -885,6 +901,15 @@
     userMarker = L.circleMarker([lat, lon], {
       radius: 8, fillColor: "#0284c7", color: "#fff", weight: 2.5, fillOpacity: 1
     }).addTo(map).bindPopup(label);
+  }
+
+  function focusBusOnMap(idx) {
+    const marker = activeBusMarkers[idx];
+    if (!marker) return;
+    const ll = marker.getLatLng();
+    map.setView(ll, 15, { animate: true });
+    marker.openPopup();
+    document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   async function smartFetchJSON(url) {
@@ -1204,6 +1229,8 @@
       const el = document.getElementById(`buses-${keyId}`);
       if (el) el.style.display = "none";
       selectedStopId = null;
+      if (busMarkersLayer) busMarkersLayer.clearLayers();
+      activeBusMarkers = [];
       return;
     }
 
@@ -1258,6 +1285,9 @@
 
       const nowStr = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
+      if (busMarkersLayer) busMarkersLayer.clearLayers();
+      activeBusMarkers = [];
+
       if (!Array.isArray(rawBuses) || rawBuses.length === 0) {
         targetEl.innerHTML = `
           <div class="refresh-row">
@@ -1288,7 +1318,7 @@
           estKm = roadMeters >= 1000 ? `${(roadMeters / 1000).toFixed(1)} km` : `${roadMeters} m`;
         }
 
-        // Hem durak sayısı hem GPS mesafesi üzerinden en gerçekçi süreyi seç
+        // Hem durak sayısı (1.15 dk) hem GPS mesafesi üzerinden en gerçekçi süreyi seç
         let estMin = null;
         if (b.KalanDakika !== undefined && b.KalanDakika !== null) {
           estMin = Number(b.KalanDakika);
@@ -1303,7 +1333,7 @@
           if (combined > 0) estMin = Math.max(1, combined);
         }
 
-        return { b, line, stopsLeft, straightMeters, estKm, estMin, sortKey: estMin ?? 999 };
+        return { b, line, stopsLeft, busLat, busLon, straightMeters, estKm, estMin, sortKey: estMin ?? 999 };
       });
 
       // 2. Yakından uzağa sırala
@@ -1329,7 +1359,9 @@
         uniqueBuses.push(item);
       }
 
-      const itemsHTML = uniqueBuses.map(({ b, line, stopsLeft, estKm, estMin }) => {
+      // 4. Canlı otobüsleri haritaya ekle ve listeyi oluştur
+      const itemsHTML = uniqueBuses.map((item, idx) => {
+        const { b, line, stopsLeft, busLat, busLon, estKm, estMin } = item;
         const routeHTML = formatRouteHTML(b.HatAdi);
         let minText = "Yolda", isSoon = false;
 
@@ -1341,17 +1373,34 @@
           isSoon = estMin <= 3;
         }
 
+        const hasCoords = (busLat > 37.5 && busLat < 39.5 && busLon > 26.0 && busLon < 28.5);
+        if (hasCoords && busMarkersLayer) {
+          const busIcon = L.divIcon({
+            className: "",
+            html: `<div class="bus-map-pin">🚌 ${escapeHTML(line)}</div>`,
+            iconSize: [58, 24],
+            iconAnchor: [29, 12]
+          });
+          const marker = L.marker([busLat, busLon], { icon: busIcon }).addTo(busMarkersLayer);
+          marker.bindPopup(
+            `<b>🚌 ${escapeHTML(line)}</b><br>${escapeHTML(b.HatAdi || "")}<br>` +
+            `<b>${minText}</b>${stopsLeft !== null ? ` (${stopsLeft} durak)` : ""}`
+          );
+          activeBusMarkers[idx] = marker;
+        }
+
         const stopsLabel = (stopsLeft !== null)
           ? (stopsLeft === 0 ? "Şu an durakta" : `${stopsLeft} durak kaldı`)
           : "";
         const distLabel = estKm ? ` • ~${estKm}` : "";
+        const mapHintIcon = hasCoords ? " 📍" : "";
 
         return `
           <div class="bus-item">
             <button class="line-no" onclick="openScheduleModal(event, '${line}')" title="${line} Hareket Saatleri">${line}</button>
-            <div class="bus-info">
+            <div class="bus-info" onclick="${hasCoords ? `focusBusOnMap(${idx})` : ""}" title="${hasCoords ? "Haritada göster" : ""}">
               <div class="bus-name">${routeHTML}</div>
-              <div class="bus-sub">${stopsLabel}${distLabel} ${b.BisikletAparatliMi ? "🚲" : ""} ${(b.EngelliMi || b.EngelliUyumluMu) ? "♿" : ""}</div>
+              <div class="bus-sub">${stopsLabel}${distLabel}${mapHintIcon} ${b.BisikletAparatliMi ? "🚲" : ""} ${(b.EngelliMi || b.EngelliUyumluMu) ? "♿" : ""}</div>
             </div>
             <div class="eta-box">
               <div class="eta-min ${isSoon ? "soon" : ""}">${minText}</div>
