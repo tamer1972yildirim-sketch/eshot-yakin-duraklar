@@ -15,7 +15,7 @@
 
   <!-- Tek Dosya Gömülü PWA Manifest -->
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0%200%20180%20180'%3E%3Crect width='180' height='180' rx='38' fill='%23e11d48'/%3E%3Ctext x='90' y='105' font-family='Arial,sans-serif' font-weight='900' font-size='44' fill='%23ffffff' text-anchor='middle'%3EESHOT%3C/text%3E%3C/svg%3E" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ESHOT%20Yak%C4%B1n%20Duraklar%22%2C%22short_name%22%3A%22ESHOT%20Nerede%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%2520512%2520512'%253E%253Crect%2520width%3D'512'%2520height%3D'512'%2520rx%3D'110'%2520fill%3D'%2523e11d48'%2F%253E%253Ctext%2520x%3D'256'%2520y%3D'292'%2520font-family%3D'Arial%2Csans-serif'%2520font-weight%3D'900'%2520font-size%3D'124'%2520fill%3D'%2523ffffff'%2520text-anchor%3D'middle'%3EESHOT%3C/text%3E%3C/svg%3E%22%2C%22sizes%3D'512x512'%2C%22type%3D'image%2Fsvg%2Bxml'%2C%22purpose%3D'any%20maskable'%22%7D%5D%7D" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ESHOT%20Yak%C4%B1n%20Duraklar%22%2C%22short_name%22%3A%22ESHOT%20Nerede%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%2520512%2520512'%253E%253Crect%2520width%3D'512'%2520height%3D'512'%2520rx%3D'110'%2520fill%3D'%2523e11d48'%2F%253E%253Ctext%2520x%3D'256'%2520y%3D'292'%2520font-family%3D'Arial%2Csans-serif'%2520font-weight%3D'900'%2520font-size%3D'124'%2520fill%3D'%2523ffffff'%2520text-anchor%3D'middle'%253EESHOT%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
 
   <title>ESHOT Yakın Duraklar & Otobüs Takip | Tamer Yıldırım</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -247,16 +247,17 @@
     .line-no:active { transform: scale(0.94); }
     .bus-info { flex: 1; min-width: 0; }
     .bus-name {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       line-height: 1.35;
-      word-break: break-word;
+      word-break: normal;
+      overflow-wrap: break-word;
     }
     .route-from { color: #cbd5e1; font-weight: 500; }
     .route-arrow { color: var(--amber); font-weight: 800; margin: 0 4px; }
     .route-to { color: #f8fafc; font-weight: 700; }
     .bus-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
-    .eta-box { text-align: right; min-width: 68px; flex-shrink: 0; }
+    .eta-box { text-align: right; min-width: 64px; flex-shrink: 0; }
     .eta-min { font-size: 16px; font-weight: 800; color: var(--green); }
     .eta-min.soon { color: var(--amber); }
     .eta-stops { font-size: 11px; color: var(--muted); }
@@ -1268,78 +1269,93 @@
         return;
       }
 
-      const buses = [];
-      const seenKeys = new Set();
-      for (const b of rawBuses) {
-        const line = String(b.HatNumarasi || b.HatId || "?").trim();
-        const stops = b.KalanDurakSayisi ?? "";
-        const time = b.KalanDakika ?? b.TahminiVarisSuresi ?? "";
-        const key = `${line}_${stops}_${time}`;
-        if (!seenKeys.has(key)) {
-          seenKeys.add(key);
-          buses.push(b);
-        }
-      }
-
       const stopObj = currentStops.find(s => (s.id || s.osmId) === keyId);
 
-      const enriched = buses.map(b => {
+      // 1. Her kaydı mesafe ve süre bilgisiyle zenginleştir
+      const parsed = rawBuses.map(b => {
+        const line = String(b.HatNumarasi || b.HatId || "?").trim();
+        const stopsLeft = (b.KalanDurakSayisi !== undefined && b.KalanDurakSayisi !== null) ? Number(b.KalanDurakSayisi) : null;
         const busLat = parseFloat(String(b.KoorX || "").replace(",", "."));
         const busLon = parseFloat(String(b.KoorY || "").replace(",", "."));
-        let estMin = null;
+
+        let straightMeters = null;
+        let roadMeters = null;
         let estKm = null;
 
         if (busLat && busLon && stopObj && stopObj.lat && stopObj.lon) {
-          const roadMeters = getDistanceMeters(busLat, busLon, stopObj.lat, stopObj.lon) * 1.25;
+          straightMeters = getDistanceMeters(busLat, busLon, stopObj.lat, stopObj.lon);
+          roadMeters = Math.round(straightMeters * 1.3);
           estKm = roadMeters >= 1000 ? `${(roadMeters / 1000).toFixed(1)} km` : `${roadMeters} m`;
-          estMin = Math.max(1, Math.round(roadMeters / 420));
         }
 
-        const sortKey = b.KalanDakika ?? b.TahminiVarisSuresi ?? estMin ?? ((b.KalanDurakSayisi ?? 99) * 2);
-        return { b, estMin, estKm, sortKey };
+        // Hem durak sayısı hem GPS mesafesi üzerinden en gerçekçi süreyi seç
+        let estMin = null;
+        if (b.KalanDakika !== undefined && b.KalanDakika !== null) {
+          estMin = Number(b.KalanDakika);
+        } else if (b.TahminiVarisSuresi !== undefined && b.TahminiVarisSuresi !== null) {
+          estMin = Number(b.TahminiVarisSuresi);
+        } else if (stopsLeft === 0) {
+          estMin = 0;
+        } else {
+          const minByStops = stopsLeft !== null ? Math.round(stopsLeft * 1.6) : 0;
+          const minByDist = roadMeters !== null ? Math.round(roadMeters / 420) : 0;
+          const combined = Math.max(minByStops, minByDist);
+          if (combined > 0) estMin = Math.max(1, combined);
+        }
+
+        return { b, line, stopsLeft, straightMeters, estKm, estMin, sortKey: estMin ?? 999 };
       });
 
-      enriched.sort((a, b) => a.sortKey - b.sortKey);
+      // 2. Yakından uzağa sırala
+      parsed.sort((a, b) => a.sortKey - b.sortKey);
 
-      const itemsHTML = enriched.map(({ b, estMin, estKm }) => {
-        const lineNo = b.HatNumarasi || b.HatId || "?";
+      // 3. Mükerrer / aynı konumdaki çift kayıtları temizle
+      const uniqueBuses = [];
+      const seenBusIds = new Set();
+
+      for (const item of parsed) {
+        const busId = item.b.OtobusId ? String(item.b.OtobusId).trim() : "";
+        if (busId && seenBusIds.has(busId)) continue;
+
+        const isNearDuplicate = uniqueBuses.some(u => {
+          if (u.line !== item.line) return false;
+          const sameStops = (u.stopsLeft !== null && item.stopsLeft !== null) && Math.abs(u.stopsLeft - item.stopsLeft) <= 1;
+          const nearDist = (u.straightMeters !== null && item.straightMeters !== null) && Math.abs(u.straightMeters - item.straightMeters) <= 200;
+          return (sameStops && nearDist) || (u.stopsLeft === item.stopsLeft && u.estMin === item.estMin);
+        });
+
+        if (isNearDuplicate) continue;
+        if (busId) seenBusIds.add(busId);
+        uniqueBuses.push(item);
+      }
+
+      const itemsHTML = uniqueBuses.map(({ b, line, stopsLeft, estKm, estMin }) => {
         const routeHTML = formatRouteHTML(b.HatAdi);
-        const stopsLeft = b.KalanDurakSayisi;
         let minText = "Yolda", isSoon = false;
 
-        if (b.KalanDakika !== undefined && b.KalanDakika !== null) {
-          minText = b.KalanDakika <= 1 ? "Durakta" : `${b.KalanDakika} dk`;
-          isSoon = b.KalanDakika <= 3;
-        } else if (b.TahminiVarisSuresi !== undefined && b.TahminiVarisSuresi !== null) {
-          minText = b.TahminiVarisSuresi <= 1 ? "Durakta" : `${b.TahminiVarisSuresi} dk`;
-          isSoon = b.TahminiVarisSuresi <= 3;
+        if (stopsLeft === 0 || (estMin !== null && estMin <= 1)) {
+          minText = "Durakta";
+          isSoon = true;
         } else if (estMin !== null) {
-          if (stopsLeft === 0) { minText = "Durakta"; isSoon = true; }
-          else { minText = `~${estMin} dk`; isSoon = estMin <= 3; }
-        } else if (stopsLeft !== undefined && stopsLeft !== null) {
-          if (stopsLeft === 0) { minText = "Durakta"; isSoon = true; }
-          else {
-            const est = Math.max(1, Math.round(stopsLeft * 1.8));
-            minText = `~${est} dk`;
-            isSoon = est <= 3;
-          }
+          minText = `~${estMin} dk`;
+          isSoon = estMin <= 3;
         }
 
-        const stopsLabel = (stopsLeft !== undefined && stopsLeft !== null)
+        const stopsLabel = (stopsLeft !== null)
           ? (stopsLeft === 0 ? "Şu an durakta" : `${stopsLeft} durak kaldı`)
           : "";
         const distLabel = estKm ? ` • ~${estKm}` : "";
 
         return `
           <div class="bus-item">
-            <button class="line-no" onclick="openScheduleModal(event, '${lineNo}')" title="${lineNo} Hareket Saatleri">${lineNo}</button>
+            <button class="line-no" onclick="openScheduleModal(event, '${line}')" title="${line} Hareket Saatleri">${line}</button>
             <div class="bus-info">
               <div class="bus-name">${routeHTML}</div>
               <div class="bus-sub">${stopsLabel}${distLabel} ${b.BisikletAparatliMi ? "🚲" : ""} ${(b.EngelliMi || b.EngelliUyumluMu) ? "♿" : ""}</div>
             </div>
             <div class="eta-box">
               <div class="eta-min ${isSoon ? "soon" : ""}">${minText}</div>
-              <div class="eta-stops">${stopsLeft !== undefined ? stopsLeft + " durak" : ""}</div>
+              <div class="eta-stops">${stopsLeft !== null ? stopsLeft + " durak" : ""}</div>
             </div>
           </div>
         `;
