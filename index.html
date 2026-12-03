@@ -14,8 +14,8 @@
   <meta name="theme-color" content="#0f172a" />
 
   <!-- Tek Dosya Gömülü PWA Manifest -->
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0%200%20180%20180'%3E%3Crect width='180' height='180' rx='38' fill='%23e11d48'/%3E%3Ctext x='90' y='105' font-family='Arial,sans-serif' font-weight='900' font-size='44' fill='%23ffffff' text-anchor='middle'%3EESHOT%3C/text%3E%3C/svg%3E" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ESHOT%20Yak%C4%B1n%20Duraklar%22%2C%22short_name%22%3A%22ESHOT%20Nerede%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%2520512%2520512'%253E%253Crect%2520width%3D'512'%2520height%3D'512'%2520rx%3D'110'%2520fill%3D'%2523e11d48'%2F%253E%253Ctext%2520x%3D'256'%2520y%3D'292'%2520font-family%3D'Arial%2Csans-serif'%2520font-weight%3D'900'%2520font-size%3D'124'%2520fill%3D'%2523ffffff'%2520text-anchor%3D'middle'%253EESHOT%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23e11d48'/%3E%3Ctext x='90' y='105' font-family='Arial,sans-serif' font-weight='900' font-size='44' fill='%23ffffff' text-anchor='middle'%3EESHOT%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ESHOT%20Yak%C4%B1n%20Duraklar%22%2C%22short_name%22%3A%22ESHOT%20Nerede%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%2520512%2520512'%253E%253Crect%2520width%3D'512'%2520height%3D'512'%2520rx%3D'110'%2520fill%3D'%2523e11d48'%2F%253E%253Ctext%2520x%3D'256'%2520y%3D'292'%2520font-family%3D'Arial%2Csans-serif'%2520font-weight%3D'900'%2520font-size%3D'124'%2520fill%3D'%2523ffffff'%2520text-anchor%3D'middle'%253EESHOT%253C%252Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
 
   <title>ESHOT Yakın Duraklar & Otobüs Takip | Tamer Yıldırım</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -115,20 +115,6 @@
       color: var(--muted);
       text-align: center;
       margin-bottom: 10px;
-    }
-    .bus-map-pin {
-      background: #f59e0b;
-      color: #0f172a;
-      border: 2px solid #ffffff;
-      border-radius: 999px;
-      padding: 2px 7px;
-      font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
     }
     .search-row { display: flex; gap: 6px; margin-bottom: 10px; }
     input[type="text"] {
@@ -256,22 +242,18 @@
       cursor: pointer;
       border: none;
       box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35);
-      flex-shrink: 0;
     }
     .line-no:active { transform: scale(0.94); }
-    .bus-info { flex: 1; min-width: 0; cursor: pointer; }
+    .bus-info { flex: 1; min-width: 0; }
     .bus-name {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
-      line-height: 1.35;
-      word-break: normal;
-      overflow-wrap: break-word;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .route-from { color: #cbd5e1; font-weight: 500; }
-    .route-arrow { color: var(--amber); font-weight: 800; margin: 0 4px; }
-    .route-to { color: #f8fafc; font-weight: 700; }
-    .bus-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
-    .eta-box { text-align: right; min-width: 64px; flex-shrink: 0; }
+    .bus-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .eta-box { text-align: right; min-width: 68px; }
     .eta-min { font-size: 16px; font-weight: 800; color: var(--green); }
     .eta-min.soon { color: var(--amber); }
     .eta-stops { font-size: 11px; color: var(--muted); }
@@ -421,15 +403,18 @@
       border-collapse: collapse;
       font-size: 13px;
       text-align: center;
+      table-layout: fixed;
     }
     .sched-table th {
       position: sticky;
       top: 0;
       background: #1e293b;
       color: var(--blue);
-      padding: 8px;
-      font-size: 12px;
+      padding: 8px 6px;
+      font-size: 11px;
+      line-height: 1.3;
       border-bottom: 1px solid var(--border);
+      word-wrap: break-word;
     }
     .sched-table td {
       padding: 8px;
@@ -477,11 +462,11 @@
     <h3>📦 Resmi İzmir ESHOT Durak Veritabanı</h3>
     <p id="dataPanelStatus">Durum kontrol ediliyor...</p>
     <p>
-1. Adım: Resmi İzmir Büyükşehir Belediyesi CSV dosyasını indirin:<br>
+      1. Adım: Resmi İzmir Büyükşehir Belediyesi CSV dosyasını indirin:<br>
       <a class="btn" style="margin-top:6px;font-size:12px;" href="https://openfiles.izmir.bel.tr/211488/docs/eshot-otobus-duraklari.csv" target="_blank" rel="noopener">⬇️ eshot-otobus-duraklari.csv İndir</a>
     </p>
     <p>
-2. Adım: İndirdiğiniz CSV dosyasını aşağıdan seçin. Tüm duraklar anında hafızaya kaydedilir ve isterseniz GitHub için hazır <b>duraklar.js</b> olarak indirebilirsiniz:
+      2. Adım: İndirdiğiniz CSV dosyasını aşağıdan seçin. Tüm duraklar anında hafızaya kaydedilir ve isterseniz GitHub için hazır <b>duraklar.js</b> olarak indirebilirsiniz:
     </p>
     <div class="data-actions">
       <label class="btn btn-primary" style="cursor:pointer;">
@@ -493,10 +478,10 @@
   </div>
 
   <div id="map"></div>
-  <div class="map-hint">Haritada herhangi bir noktaya dokunarak durakları, listedeki otobüse dokunarak canlı konumunu görebilirsiniz.</div>
+  <div class="map-hint">Haritada herhangi bir noktaya dokunarak o bölgedeki durakları görebilirsiniz.</div>
 
   <div class="search-row">
-    <input type="text" id="searchInput" placeholder="Durak adı, Hat No (örn: 748), Semt veya Durak No..." onkeyup="if(event.key==='Enter') runSearch()" />
+    <input type="text" id="searchInput" placeholder="Durak adı, Hat No (örn: 749), Semt veya Durak No..." onkeyup="if(event.key==='Enter') runSearch()" />
     <button class="btn btn-primary" onclick="runSearch()">Ara</button>
   </div>
 
@@ -528,7 +513,7 @@
   <div class="modal-box">
     <div class="modal-header">
       <div class="modal-title">
-        <span class="logo-badge" id="modalLineBadge" style="font-size:13px;">748</span>
+        <span class="logo-badge" id="modalLineBadge" style="font-size:13px;">749</span>
         <span id="modalLineTitle">Hareket Saatleri</span>
       </div>
       <button class="modal-close" onclick="closeScheduleModal()">✕</button>
@@ -550,7 +535,6 @@
 <script src="saatler.js" onerror="window.ESHOT_SAATLER = window.ESHOT_SAATLER || {};"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
-  const WORKER_URL = "https://eshot-canli.tamer1972yildirim.workers.dev";
   const IZTEK_BASE = "https://openapi.izmir.bel.tr/api/iztek/duragayaklasanotobusler";
   const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
   const FAV_KEY = "eshot_fav_stops_v6";
@@ -558,14 +542,14 @@
   const IDB_NAME = "eshot_official_db";
   const IDB_STORE = "stops_store";
 
-  let map, userMarker, stopMarkersLayer, busMarkersLayer;
-  let activeBusMarkers = [];
+  let map, userMarker, stopMarkersLayer;
   let userLat = 38.5745;
   let userLon = 27.0674;
   let officialStops = [];
   let currentStops = [];
   let favorites = [];
   let resolvedIds = {};
+  let discoveredLineNames = {}; // Canlı API'den gelen "ULUKENT AKT. - MENEMEN AKT." isimlerini önbellekte tutar
   try {
     favorites = JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
     resolvedIds = JSON.parse(localStorage.getItem(RESOLVED_KEY) || "{}");
@@ -581,28 +565,6 @@
       .replace(/İ/g, "i")
       .replace(/I/g, "ı")
       .toLowerCase();
-  }
-
-  function escapeHTML(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function formatRouteHTML(hatAdi) {
-    const raw = String(hatAdi || "ESHOT Hattı").trim();
-    const parts = raw.split(/\s*-\s*/).map(p => p.trim()).filter(Boolean);
-    if (parts.length < 2) {
-      return `<span class="route-to">${escapeHTML(raw)}</span>`;
-    }
-    const lastIdx = parts.length - 1;
-    return parts.map((p, idx) => {
-      const cls = idx === lastIdx ? "route-to" : "route-from";
-      const sep = idx < lastIdx ? `<span class="route-arrow">➔</span>` : "";
-      return `<span class="${cls}">${escapeHTML(p)}</span>${sep}`;
-    }).join("");
   }
 
   function openIDB() {
@@ -769,9 +731,34 @@
     return "1";
   }
 
-  function openScheduleModal(e, lineNo) {
+  function getLineDirectionLabels(lineNo, lineData) {
+    let startName = "";
+    let endName = "";
+
+    // 1. Öncelik: saatler.js içindeki resmi yön bilgisi (yon: ["ULUKENT...", "MENEMEN..."])
+    if (lineData && Array.isArray(lineData.yon)) {
+      startName = lineData.yon[0] || "";
+      endName = lineData.yon[1] || "";
+    }
+
+    // 2. Yedek: Canlı API'den gelen hat adından ("ULUKENT AKT. - MENEMEN AKT.") parçala
+    if ((!startName || !endName) && discoveredLineNames[lineNo]) {
+      const parts = discoveredLineNames[lineNo].split("-").map(p => p.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        startName = startName || parts[0];
+        endName = endName || parts[parts.length - 1];
+      }
+    }
+
+    const gidisLabel = startName ? `${startName} Kalkış` : "Gidiş Kalkış";
+    const donusLabel = endName ? `${endName} Kalkış` : "Dönüş Kalkış";
+    return { gidisLabel, donusLabel };
+  }
+
+  function openScheduleModal(e, lineNo, routeFullName = "") {
     if (e) e.stopPropagation();
     activeModalLine = String(lineNo).trim();
+    if (routeFullName) discoveredLineNames[activeModalLine] = routeFullName;
     document.getElementById("modalLineBadge").textContent = activeModalLine;
     document.getElementById("modalLineTitle").textContent = "Hareket Saatleri";
     const now = new Date();
@@ -813,6 +800,7 @@
       return;
     }
 
+    const { gidisLabel, donusLabel } = getLineDirectionLabels(activeModalLine, lineData);
     const now = new Date();
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const isTodayTab = tariffKey === getTodayTariffKey();
@@ -845,8 +833,8 @@
       <table class="sched-table">
         <thead>
           <tr>
-            <th>Gidiş Kalkış</th>
-            <th>Dönüş Kalkış</th>
+            <th>${gidisLabel}</th>
+            <th>${donusLabel}</th>
           </tr>
         </thead>
         <tbody>${trHtml}</tbody>
@@ -879,7 +867,6 @@
     L.control.layers({ "Uydu Görünümü": satLayer, "Sokak Haritası": streetLayer }, null, { position: "topright" }).addTo(map);
 
     stopMarkersLayer = L.layerGroup().addTo(map);
-    busMarkersLayer = L.layerGroup().addTo(map);
     updateUserMarker(userLat, userLon, "Seçili Konum");
 
     map.on("click", (e) => {
@@ -901,15 +888,6 @@
     userMarker = L.circleMarker([lat, lon], {
       radius: 8, fillColor: "#0284c7", color: "#fff", weight: 2.5, fillOpacity: 1
     }).addTo(map).bindPopup(label);
-  }
-
-  function focusBusOnMap(idx) {
-    const marker = activeBusMarkers[idx];
-    if (!marker) return;
-    const ll = marker.getLatLng();
-    map.setView(ll, 15, { animate: true });
-    marker.openPopup();
-    document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   async function smartFetchJSON(url) {
@@ -1229,8 +1207,6 @@
       const el = document.getElementById(`buses-${keyId}`);
       if (el) el.style.display = "none";
       selectedStopId = null;
-      if (busMarkersLayer) busMarkersLayer.clearLayers();
-      activeBusMarkers = [];
       return;
     }
 
@@ -1274,19 +1250,9 @@
     if (!targetEl) return;
 
     try {
-      let rawBuses;
-      try {
-        const wRes = await fetch(`${WORKER_URL}/?durak=${encodeURIComponent(stopId)}`, { cache: "no-store" });
-        if (!wRes.ok) throw new Error("Worker yanıt vermedi");
-        rawBuses = await wRes.json();
-      } catch (wErr) {
-        rawBuses = await smartFetchJSON(`${IZTEK_BASE}/${stopId}`);
-      }
-
+      const url = `${IZTEK_BASE}/${stopId}`;
+      const rawBuses = await smartFetchJSON(url);
       const nowStr = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-
-      if (busMarkersLayer) busMarkersLayer.clearLayers();
-      activeBusMarkers = [];
 
       if (!Array.isArray(rawBuses) || rawBuses.length === 0) {
         targetEl.innerHTML = `
@@ -1299,112 +1265,62 @@
         return;
       }
 
-      const stopObj = currentStops.find(s => (s.id || s.osmId) === keyId);
-
-      // 1. Her kaydı mesafe ve süre bilgisiyle zenginleştir
-      const parsed = rawBuses.map(b => {
+      const buses = [];
+      const seenKeys = new Set();
+      for (const b of rawBuses) {
         const line = String(b.HatNumarasi || b.HatId || "?").trim();
-        const stopsLeft = (b.KalanDurakSayisi !== undefined && b.KalanDurakSayisi !== null) ? Number(b.KalanDurakSayisi) : null;
-        const busLat = parseFloat(String(b.KoorX || "").replace(",", "."));
-        const busLon = parseFloat(String(b.KoorY || "").replace(",", "."));
-
-        let straightMeters = null;
-        let roadMeters = null;
-        let estKm = null;
-
-        if (busLat && busLon && stopObj && stopObj.lat && stopObj.lon) {
-          straightMeters = getDistanceMeters(busLat, busLon, stopObj.lat, stopObj.lon);
-          roadMeters = Math.round(straightMeters * 1.3);
-          estKm = roadMeters >= 1000 ? `${(roadMeters / 1000).toFixed(1)} km` : `${roadMeters} m`;
+        if (b.HatAdi) discoveredLineNames[line] = b.HatAdi;
+        const stops = b.KalanDurakSayisi ?? "";
+        const time = b.KalanDakika ?? b.TahminiVarisSuresi ?? "";
+        const key = `${line}_${stops}_${time}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          buses.push(b);
         }
-
-        // Hem durak sayısı (1.15 dk) hem GPS mesafesi üzerinden en gerçekçi süreyi seç
-        let estMin = null;
-        if (b.KalanDakika !== undefined && b.KalanDakika !== null) {
-          estMin = Number(b.KalanDakika);
-        } else if (b.TahminiVarisSuresi !== undefined && b.TahminiVarisSuresi !== null) {
-          estMin = Number(b.TahminiVarisSuresi);
-        } else if (stopsLeft === 0) {
-          estMin = 0;
-        } else {
-          const minByStops = stopsLeft !== null ? Math.round(stopsLeft * 1.15) : 0;
-          const minByDist = roadMeters !== null ? Math.round(roadMeters / 420) : 0;
-          const combined = Math.max(minByStops, minByDist);
-          if (combined > 0) estMin = Math.max(1, combined);
-        }
-
-        return { b, line, stopsLeft, busLat, busLon, straightMeters, estKm, estMin, sortKey: estMin ?? 999 };
-      });
-
-      // 2. Yakından uzağa sırala
-      parsed.sort((a, b) => a.sortKey - b.sortKey);
-
-      // 3. Mükerrer / aynı konumdaki çift kayıtları temizle
-      const uniqueBuses = [];
-      const seenBusIds = new Set();
-
-      for (const item of parsed) {
-        const busId = item.b.OtobusId ? String(item.b.OtobusId).trim() : "";
-        if (busId && seenBusIds.has(busId)) continue;
-
-        const isNearDuplicate = uniqueBuses.some(u => {
-          if (u.line !== item.line) return false;
-          const sameStops = (u.stopsLeft !== null && item.stopsLeft !== null) && Math.abs(u.stopsLeft - item.stopsLeft) <= 1;
-          const nearDist = (u.straightMeters !== null && item.straightMeters !== null) && Math.abs(u.straightMeters - item.straightMeters) <= 200;
-          return (sameStops && nearDist) || (u.stopsLeft === item.stopsLeft && u.estMin === item.estMin);
-        });
-
-        if (isNearDuplicate) continue;
-        if (busId) seenBusIds.add(busId);
-        uniqueBuses.push(item);
       }
 
-      // 4. Canlı otobüsleri haritaya ekle ve listeyi oluştur
-      const itemsHTML = uniqueBuses.map((item, idx) => {
-        const { b, line, stopsLeft, busLat, busLon, estKm, estMin } = item;
-        const routeHTML = formatRouteHTML(b.HatAdi);
+      buses.sort((a, b) => {
+        const aVal = a.KalanDakika ?? a.TahminiVarisSuresi ?? (a.KalanDurakSayisi * 2);
+        const bVal = b.KalanDakika ?? b.TahminiVarisSuresi ?? (b.KalanDurakSayisi * 2);
+        return aVal - bVal;
+      });
+
+      const itemsHTML = buses.map(b => {
+        const lineNo = b.HatNumarasi || b.HatId || "?";
+        const lineName = b.HatAdi || "ESHOT Hattı";
+        const safeRoute = lineName.split("'").join("");
+        const stopsLeft = b.KalanDurakSayisi;
         let minText = "Yolda", isSoon = false;
 
-        if (stopsLeft === 0 || (estMin !== null && estMin <= 1)) {
-          minText = "Durakta";
-          isSoon = true;
-        } else if (estMin !== null) {
-          minText = `~${estMin} dk`;
-          isSoon = estMin <= 3;
+        if (b.KalanDakika !== undefined && b.KalanDakika !== null) {
+          minText = b.KalanDakika <= 1 ? "Durakta" : `${b.KalanDakika} dk`;
+          isSoon = b.KalanDakika <= 3;
+        } else if (b.TahminiVarisSuresi !== undefined && b.TahminiVarisSuresi !== null) {
+          minText = b.TahminiVarisSuresi <= 1 ? "Durakta" : `${b.TahminiVarisSuresi} dk`;
+          isSoon = b.TahminiVarisSuresi <= 3;
+        } else if (stopsLeft !== undefined && stopsLeft !== null) {
+          if (stopsLeft === 0) { minText = "Durakta"; isSoon = true; }
+          else {
+            const est = Math.max(1, Math.round(stopsLeft * 1.8));
+            minText = `~${est} dk`;
+            isSoon = est <= 3;
+          }
         }
 
-        const hasCoords = (busLat > 37.5 && busLat < 39.5 && busLon > 26.0 && busLon < 28.5);
-        if (hasCoords && busMarkersLayer) {
-          const busIcon = L.divIcon({
-            className: "",
-            html: `<div class="bus-map-pin">🚌 ${escapeHTML(line)}</div>`,
-            iconSize: [58, 24],
-            iconAnchor: [29, 12]
-          });
-          const marker = L.marker([busLat, busLon], { icon: busIcon }).addTo(busMarkersLayer);
-          marker.bindPopup(
-            `<b>🚌 ${escapeHTML(line)}</b><br>${escapeHTML(b.HatAdi || "")}<br>` +
-            `<b>${minText}</b>${stopsLeft !== null ? ` (${stopsLeft} durak)` : ""}`
-          );
-          activeBusMarkers[idx] = marker;
-        }
-
-        const stopsLabel = (stopsLeft !== null)
+        const stopsLabel = (stopsLeft !== undefined && stopsLeft !== null)
           ? (stopsLeft === 0 ? "Şu an durakta" : `${stopsLeft} durak kaldı`)
           : "";
-        const distLabel = estKm ? ` • ~${estKm}` : "";
-        const mapHintIcon = hasCoords ? " 📍" : "";
 
         return `
           <div class="bus-item">
-            <button class="line-no" onclick="openScheduleModal(event, '${line}')" title="${line} Hareket Saatleri">${line}</button>
-            <div class="bus-info" onclick="${hasCoords ? `focusBusOnMap(${idx})` : ""}" title="${hasCoords ? "Haritada göster" : ""}">
-              <div class="bus-name">${routeHTML}</div>
-              <div class="bus-sub">${stopsLabel}${distLabel}${mapHintIcon} ${b.BisikletAparatliMi ? "🚲" : ""} ${(b.EngelliMi || b.EngelliUyumluMu) ? "♿" : ""}</div>
+            <button class="line-no" onclick="openScheduleModal(event, '${lineNo}', '${safeRoute}')" title="${lineNo} Hareket Saatleri">${lineNo}</button>
+            <div class="bus-info">
+              <div class="bus-name">${lineName}</div>
+              <div class="bus-sub">${stopsLabel} ${b.BisikletAparatliMi ? "🚲" : ""} ${b.EngelliUyumluMu ? "♿" : ""}</div>
             </div>
             <div class="eta-box">
               <div class="eta-min ${isSoon ? "soon" : ""}">${minText}</div>
-              <div class="eta-stops">${stopsLeft !== null ? stopsLeft + " durak" : ""}</div>
+              <div class="eta-stops">${stopsLeft !== undefined ? stopsLeft + " durak" : ""}</div>
             </div>
           </div>
         `;
