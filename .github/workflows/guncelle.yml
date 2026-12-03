@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Duraklar ve Hareket Saatleri Uret
+      - name: Duraklar, Hat Yonleri ve Hareket Saatleri Uret
         run: |
           python3 -c '
           import urllib.request, csv, io, json
@@ -69,7 +69,33 @@ jobs:
                   f.write("// İzmir ESHOT Resmi Durak Veritabanı\nwindow.ESHOT_DURAKLAR = " + json.dumps(stops, ensure_ascii=False, separators=(",", ":")) + ";\n")
               print(f"duraklar.js hazir: {len(stops)} durak")
 
-          # 2. HAREKET SAATLERI (saatler.js)
+          # 2. HAT BASLANGIC / BITIS YONLERI
+          route_ends = {}
+          try:
+              h_hat, r_hat = fetch_csv("https://openfiles.izmir.bel.tr/211488/docs/eshot-otobus-hatlari.csv")
+              c_hno = find_col(h_hat, ["HAT_NO", "HATNO", "HAT"])
+              c_bas = find_col(h_hat, ["BASLANGIC", "BASLANGIC_NOKTASI", "ILK_DURAK"])
+              c_bit = find_col(h_hat, ["BITIS", "BITIS_NOKTASI", "SON_DURAK"])
+              c_hadi = find_col(h_hat, ["HAT_ADI", "HATADI", "AD"])
+              for row in r_hat:
+                  if c_hno < 0 or len(row) <= c_hno: continue
+                  hno = row[c_hno].strip()
+                  if not hno: continue
+                  bas = row[c_bas].strip() if (c_bas >= 0 and len(row) > c_bas) else ""
+                  bit = row[c_bit].strip() if (c_bit >= 0 and len(row) > c_bit) else ""
+                  if (not bas or not bit) and c_hadi >= 0 and len(row) > c_hadi:
+                      hadi = row[c_hadi].strip()
+                      if "-" in hadi:
+                          parts = [p.strip() for p in hadi.split("-") if p.strip()]
+                          if len(parts) >= 2:
+                              bas = bas or parts[0]
+                              bit = bit or parts[-1]
+                  if bas or bit:
+                      route_ends[hno] = [bas, bit]
+          except Exception as e:
+              print("Hat yonleri uyarisi:", e)
+
+          # 3. HAREKET SAATLERI (saatler.js)
           h2, r2 = fetch_csv("https://openfiles.izmir.bel.tr/211488/docs/eshot-otobus-hareketsaatleri.csv")
           c_hat = find_col(h2, ["HAT_NO", "HATNO", "HAT"])
           c_tarife = find_col(h2, ["TARIFE_ID", "TARIFE"])
@@ -80,12 +106,14 @@ jobs:
           for row in r2:
               if len(row) <= max(c_hat, c_tarife, c_gidis, c_donus): continue
               hat = row[c_hat].strip()
-              tarife = row[c_tarife].strip() # 1: Hafta Ici, 2: Cumartesi, 3: Pazar
+              tarife = row[c_tarife].strip()
               gidis = row[c_gidis].strip()
               donus = row[c_donus].strip()
               if not hat or tarife not in ("1", "2", "3"): continue
               if not gidis and not donus: continue
-              schedules.setdefault(hat, {"1": [], "2": [], "3": []})
+              if hat not in schedules:
+                  ends = route_ends.get(hat, ["", ""])
+                  schedules[hat] = {"1": [], "2": [], "3": [], "yon": ends}
               schedules[hat][tarife].append([gidis, donus])
 
           if len(schedules) >= 50:
@@ -99,4 +127,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add duraklar.js saatler.js
-          git diff --staged --quiet || (git commit -m "Otomatik ESHOT durak ve hareket saatleri guncellemesi" && git push)
+          git diff --staged --quiet || (git commit -m "Otomatik ESHOT durak, yon ve hareket saatleri guncellemesi" && git push)
